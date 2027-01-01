@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Mathematical Engineering</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+	
+	<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+	<script type="text/x-mathjax-config">
+		MathJax.Hub.Config({ 
+        	"HTML-CSS": { 
+			scale: 65, 
+			linebreaks: { automatic: true },
+			fonts: ["TeX"]
+		}, 
+        	SVG: { linebreaks: { automatic:true } }, 
+        	displayAlign: "left"
+		});
+        
+	</script>
+    <style>
+      @media only screen and (device-width: 1280px),
+      only screen and (max-width:1280px) {
+      }
+
+      html,
+      button,
+      input,
+      select,
+
+      html {
+          font-size: 1.6em;
+          font-family: monospace;
+          line-height: 1.6;
+          margin-left: 1em;
+      }
+
+      #math-typesetting { 
+          margin: 0 0 2em; 
+          /*text-indent: 1.5em; */
+      }
+
+      body {
+        background-color: #006882;
+        color: #93a1a1;
+        text-rendering: optimizeLegibility;
+      }
+
+      /*
+      #002b36
+      */
+
+      * { box-sizing: border-box; }
+    </style>
+
+    </head>
+    <body>
+        <div id="math-typesetting">
+            Adder: \((x,y,z)\rightarrow (1\, \text{if}\; 1\, \text{or}\, 3\, \text{are}\, 1,\, 1\, 
+            \text{if}\; 2\, \text{or}\, 3\, \text{are}\, 1)\)
+            <br>
+            \((x,y,z)\in \mathbb{F}_2^3\rightarrow (x(y+1)(z+1)+(x+1)y(z+1)+(x+1)(y+1)z+xyz,\,
+            xy(z+1)+x(y+1)z+(x+1)yz+xyz )\)
+            <br>
+            \(=(xyz+xy+xz+x+xyz+xy+yz+y+xyz+xz+yz+z+xyz,\, 4*xyz+xy+xz+yz)\)
+            <br>
+            \(=(4*xyz+2*xy+2*xz+2*yz+x+y+z,\, xy+xz+yz)\)
+            <br>
+            \(=(x+y+z,\, xy+xz+yz)\)
+        </div>
+    </body>
+</html>

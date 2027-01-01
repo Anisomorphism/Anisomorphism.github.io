@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="utf-8">
+    <title>Archimedean Solids</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- The viewer component. Safe to link on any page: it styles
+         nothing outside .scene3d and namespaces its tokens --s3d-*. -->
+    <link rel="stylesheet" href="css/3dviewV2.css">
+
+    <!-- The site's own styles, then the layout of this page. -->
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="css/archimedean_solids.css">
+</head>
+<body class="article solids">
+
+<nav><a href="../index.html">Home</a></nav>
+
+<div class="layout">
+
+    <h1>Platonic and Archimedean solids</h1>
+    <p class="lede">
+        Each solid is given only by its vertices, written as algebraic
+        expressions in &phi; and &radic;2. Faces are derived from the vertex
+        list by supporting-plane enumeration, not entered by hand. Drag to
+        rotate, double-click to separate the faces.
+    </p>
+
+    <div class="controls">
+        <label><input class="backface-checkbox" type="checkbox"> Hide back faces</label>
+        <label><input class="edges-checkbox" type="checkbox"> Edge outlines</label>
+        <label><input class="orientation-checkbox" type="checkbox"> Orientation arrows</label>
+        <label><input class="explode-checkbox" type="checkbox"> Separate faces</label>
+    </div>
+
+    <div class="gallery">
+
+        <!-- A scene is one div. `mesh-object` names an entry in
+             json_data/solids_data.js; `mesh-radius` optionally overrides
+             the rendered circumradius in pixels. -->
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="truncated-tetrahedron"></div>
+            <h2>Truncated tetrahedron</h2>
+            <p class="meta">4 triangles, 4 hexagons &middot; 3.6.6</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="cuboctahedron"></div>
+            <h2>Cuboctahedron</h2>
+            <p class="meta">8 triangles, 6 squares &middot; 3.4.3.4</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="truncated-cube"></div>
+            <h2>Truncated cube</h2>
+            <p class="meta">8 triangles, 6 octagons &middot; 3.8.8</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="truncated-octahedron"></div>
+            <h2>Truncated octahedron</h2>
+            <p class="meta">6 squares, 8 hexagons &middot; 4.6.6</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="rhombicuboctahedron"></div>
+            <h2>Rhombicuboctahedron</h2>
+            <p class="meta">8 triangles, 18 squares &middot; 3.4.4.4</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="icosidodecahedron"></div>
+            <h2>Icosidodecahedron</h2>
+            <p class="meta">20 triangles, 12 pentagons &middot; 3.5.3.5</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="truncated-cuboctahedron"></div>
+            <h2>Truncated cuboctahedron</h2>
+            <p class="meta">12 squares, 8 hexagons, 6 octagons &middot; 4.6.8</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="truncated-icosahedron"></div>
+            <h2>Truncated icosahedron</h2>
+            <p class="meta">12 pentagons, 20 hexagons &middot; 5.6.6</p>
+        </div>
+
+    </div>
+</div>
+
+<!-- LOAD ORDER MATTERS. Each file defines one global and reads the ones
+     above it; there is no module system, so a file loaded early that
+     needs a later one fails silently at call time.
+
+       solids_data.js  SOLIDS_DATA       (no dependencies)
+       algebra.js      Algebra           (no dependencies)
+       vecmath.js      VecMath           (no dependencies)
+       polyhedra.js    Polyhedra         needs Algebra, VecMath
+       orbit.js        OrbitController   needs VecMath
+       budget.js       FaceBudget        (no dependencies)
+       3dviewV2.js     ThreeDView        needs all of the above
+
+     Forward slashes, not backslashes: `js\file.js` resolves on a local
+     Windows file:// path but 404s on any real web server. -->
+
+<script src="json_data/solids_data.js"></script>
+<script src="js/algebra.js"></script>
+<script src="js/vecmath.js"></script>
+<script src="js/polyhedra.js"></script>
+<script src="js/orbit.js"></script>
+<script src="js/budget.js"></script>
+<script src="js/3dviewV2.js"></script>
+
+</body>
+</html>

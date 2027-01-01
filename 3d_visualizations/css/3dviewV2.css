@@ -1,0 +1,220 @@
+/* =====================================================================
+ * 3dviewV2.css — the solid viewer COMPONENT
+ * ---------------------------------------------------------------------
+ * Safe to drop into any existing page. Specifically, this file:
+ *
+ *   * sets no styles on `body`, `html` or `*`
+ *   * namespaces every custom property it owns with --s3d-
+ *   * scopes every selector under .scene3d or its own class names
+ *
+ * That matters because an earlier version of this file carried a global
+ * `* { box-sizing }` reset, a `body` rule, and tokens named --ink, --bg,
+ * --panel and --rule. Those are fine for a standalone demo page and
+ * actively dangerous in a site that has its own design tokens: the
+ * component silently wins or loses depending on stylesheet order.
+ *
+ * Page chrome for the standalone demo lives in 3dviewV2-demo.css.
+ *
+ * TO RESTYLE: override the --s3d-* tokens on .scene3d, or on any
+ * ancestor of it, from your own stylesheet.
+ * ===================================================================== */
+
+/* The explosion factor: 0 is assembled, 1 pushes each face one
+ * circumradius along its own outward normal. Registering it makes it a
+ * real animatable number, so the whole solid opens and closes with a
+ * single transition on the mesh rather than a per-frame rewrite of
+ * every face matrix in script. @property is necessarily global, which
+ * is why the name is namespaced. */
+@property --s3d-explode {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: true;
+}
+
+.scene3d {
+  /* Component tokens. Override these, not the rules below. */
+  --s3d-size: 320px;
+  --s3d-perspective: 1100px;
+  --s3d-edge: rgba(18, 22, 30, 0.78);
+  --s3d-cycle: #d1443a;
+  --s3d-focus: #6a7fd8;
+  --s3d-focus-ring: #ffffff;
+
+  position: relative;
+  width: var(--s3d-size);
+  height: var(--s3d-size);
+  perspective: var(--s3d-perspective);
+
+  /* Declares up front that this element handles its own gestures, so
+   * the browser never waits on a handler to decide whether to scroll.
+   * This is what replaces v1's preventDefault on every touchmove. */
+  touch-action: none;
+
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+/* Scoped rather than global: the component needs border-box inside
+ * itself and has no business changing it for the rest of the page. */
+.scene3d,
+.scene3d * { box-sizing: border-box; }
+
+@media (prefers-color-scheme: dark) {
+  .scene3d:not([data-theme="light"]) {
+    --s3d-edge: rgba(10, 12, 16, 0.85);
+    --s3d-cycle: #ff6a5c;
+    --s3d-focus-ring: #1d2127;
+  }
+}
+
+.scene3d:focus-visible {
+  box-shadow: 0 0 0 2px var(--s3d-focus-ring), 0 0 0 4px var(--s3d-focus);
+}
+
+.scene3d.is-dragging { cursor: grabbing; }
+.scene3d[data-live="false"] { cursor: pointer; }
+
+.scene3d[data-error]::after {
+  content: attr(data-error);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #b4453a;
+  font: 13px/1.4 ui-sans-serif, system-ui, sans-serif;
+  border: 1px dashed #e0b4ae;
+  border-radius: 8px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Mesh + faces                                                     */
+/* ---------------------------------------------------------------- */
+
+/* Zero-size anchor pinned to the centre of the scene. Faces hang off
+ * its origin, so model coordinates map straight through. */
+.scene3d .mesh {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+
+  /* Also declared here, not only via @property, so the calc() in .face
+   * still resolves in engines that do not register the property. */
+  --s3d-explode: 0;
+  transition: --s3d-explode 460ms cubic-bezier(0.32, 0.72, 0.3, 1);
+}
+
+/* GPU layer promotion lasts ONLY as long as the gesture, which includes
+ * the inertial coast after the pointer lifts.
+ *
+ * Every child of a preserve-3d context is composited separately so the
+ * compositor can depth-sort it, so a mesh promoted with will-change
+ * pins one GPU texture per face for as long as the hint stands. Scoping
+ * it to .is-active means at most one mesh is pinned at a time. */
+.scene3d.is-active .mesh { will-change: transform; }
+
+.scene3d .face {
+  position: absolute;
+  left: 0;
+  top: 0;
+
+  /* Load-bearing: the default of 50% 50% would conjugate every face
+   * matrix by a translation to the element's centre. */
+  transform-origin: 0 0;
+
+  /* The explosion slides each face along its OWN outward normal rather
+   * than radially from the centre. For a convex solid the two agree,
+   * but the normal is defined for any face whatever the solid's shape,
+   * so this is the form that survives the move to non-convex meshes.
+   * The translate is written first so it applies in the mesh's frame,
+   * after --s3d-placement has put the face on its plane. */
+  transform:
+    translate3d(
+      calc(var(--s3d-ex, 0px) * var(--s3d-explode)),
+      calc(var(--s3d-ey, 0px) * var(--s3d-explode)),
+      calc(var(--s3d-ez, 0px) * var(--s3d-explode))
+    )
+    var(--s3d-placement);
+
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+.scene3d .mesh.is-backface-hidden .face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.scene3d .face svg { display: block; overflow: visible; }
+
+/* Flat stand-in for a solid the texture budget cannot afford to keep
+ * live: one element and one layer in place of one per face. Its viewBox
+ * is pinned 1:1 to this element's pixel box so it draws at exactly the
+ * same scale as the live mesh. */
+.scene3d .mesh-flat {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+
+/* ---------------------------------------------------------------- */
+/* Outline and orientation glyphs                                   */
+/* ---------------------------------------------------------------- */
+
+/* These live inside each face's own SVG, so turning them on costs no
+ * extra composited layers -- only a repaint of a texture that already
+ * exists. Per-edge DIVs would have cost one layer each. */
+
+.scene3d .face__fill {
+  stroke-width: 0;
+  stroke-linejoin: round;
+}
+
+.scene3d .mesh.show-edges .face__fill,
+.scene3d .mesh.show-orientation .face__fill { stroke-width: 1.3px; }
+
+.scene3d .face__edges { display: none; }
+
+.scene3d .mesh.show-edges .face__edges,
+.scene3d .mesh.show-orientation .face__edges { display: block; }
+
+.scene3d .edge {
+  stroke: var(--s3d-edge);
+  stroke-width: 1.3px;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.scene3d .edge__arrow {
+  fill: var(--s3d-edge);
+  display: none;
+}
+
+.scene3d .mesh.show-orientation .edge__arrow { display: block; }
+
+/* The flat stand-in lives outside .mesh, so it cannot inherit the
+ * show-edges / show-orientation classes. It is only ever built when
+ * those options are on, so its glyphs are shown unconditionally. */
+.scene3d .face__edges.flat,
+.scene3d .edge__arrow.flat { display: block; }
+
+/* A highlighted 1-chain: a cycle drawn across the surface. */
+.scene3d .edge.is-cycle {
+  stroke: var(--s3d-cycle);
+  stroke-width: 3px;
+}
+
+.scene3d .edge__arrow.is-cycle {
+  fill: var(--s3d-cycle);
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene3d .mesh { transition: none; }
+}
