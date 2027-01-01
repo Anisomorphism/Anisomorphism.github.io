@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <!--
+            To make a new page: copy this file, then change the title, the description and everything
+            inside <body>. Maths is LaTeX between \( \) for inline and $$ $$ for its own line.
+
+            To show another function: open the plotter, pick the function and set the sliders. Copy the
+            address into href below, and use Appearance > Save image to make the picture for it.
+        -->
+        <meta charset="utf-8">
+        <title>Rabi Oscillations</title>
+        <meta name="description" content="Rabi oscillations between two states of hydrogen, with interactive plots of the wavefunction.">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="stylesheet" href="../css/main.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/katex.min.css">
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/katex.min.js"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/contrib/auto-render.min.js" onload="renderMathInElement( document.body )"></script>
+        <script type="module" src="../js/figure.js"></script>
+    </head>
+    <body class="article">
+
+        <nav><a href="../index.html">Home</a></nav>
+
+        <h1>Rabi Oscillations</h1>
+
+        <p>
+            Light that is close to a transition frequency of an atom moves the atom back and forth between
+            the two levels. This is called a Rabi oscillation. The plot shows it for hydrogen, using the exact
+            wavefunctions of the two levels.
+        </p>
+
+        <figure>
+            <a class="plot" href="../3d_visualizations/complex_volume_waves_shader_webgl.html?f=rabi-circular-states&amp;zoom=1.35">
+                <img src="images/rabi_circular.webp" alt="Density of a hydrogen atom halfway between two circular states" width="1280" height="800">
+            </a>
+            <figcaption>
+                The states 2p (\(m = 1\)) and 3d (\(m = 2\)) of hydrogen, driven on resonance. Hue is the phase of
+                the wavefunction. <a href="../3d_visualizations/complex_volume_waves_shader_webgl.html?f=rabi-circular-states&amp;zoom=1.35">Open the full page</a>
+            </figcaption>
+        </figure>
+
+        <h2>The two-level equations</h2>
+
+        <p>
+            Write the state as a combination of two eigenstates, with energies \(E_a = 0\) and \(E_b = \hbar\omega_0\):
+        </p>
+
+        $$ \psi(\mathbf{r}, t) = c_a(t)\, \psi_a(\mathbf{r}) + c_b(t)\, \psi_b(\mathbf{r}) $$
+
+        <p>
+            The light has frequency \(\omega\). It couples the two states with a strength \(\hbar\Omega\), which is the
+            matrix element of the electric dipole between them times the amplitude of the field. When \(\Omega\) and the
+            detuning are both much smaller than \(\omega\), one part of the coupling oscillates so fast that it averages
+            to zero. Leaving it out is called the rotating-wave approximation, and it gives
+        </p>
+
+        $$ i\,\dot{c}_a = \frac{\Omega}{2}\, e^{i\omega t}\, c_b, \qquad
+           i\,\dot{c}_b = \omega_0\, c_b + \frac{\Omega}{2}\, e^{-i\omega t}\, c_a . $$
+
+        <p>
+            If the atom starts in state \(a\), the probability of finding it in state \(b\) is
+        </p>
+
+        $$ |c_b(t)|^2 = \frac{\Omega^2}{W^2} \sin^2\!\frac{W t}{2}, \qquad
+           W = \sqrt{\Omega^2 + \Delta^2}, \qquad \Delta = \omega - \omega_0 . $$
+
+        <p>
+            On resonance (\(\Delta = 0\)) the atom reaches state \(b\) completely. With detuning the oscillation is
+            faster and the atom only gets part of the way.
+        </p>
+
+        <h2>What the plot shows</h2>
+
+        <ul>
+            <li>At the start the density is a ring around the z axis, which is the shape of the lower state.</li>
+            <li>Half a cycle later only the upper state is left, and the ring is larger.</li>
+            <li>
+                In between, both states contribute and interfere. The density is higher on one side, and that side
+                travels around the z axis at the frequency of the light. This is the rotating dipole that exchanges
+                energy with the field.
+            </li>
+            <li>
+                After one full cycle the density is back where it started, but every hue has moved to the opposite
+                side of the colour wheel. The wavefunction has changed sign. It takes two cycles to return to the
+                original sign.
+            </li>
+        </ul>
+
+        <h2>Rotations in SU(2)</h2>
+
+        <p>
+            In a frame that rotates with the light, and up to a multiple of the identity, the Hamiltonian of the two
+            levels is a constant matrix:
+        </p>
+
+        $$ H = \frac{\hbar}{2} \left( \Omega\, \sigma_x + \Delta\, \sigma_z \right), \qquad
+           U(t) = \exp\!\left( -\frac{i t}{2} \left( \Omega\, \sigma_x + \Delta\, \sigma_z \right) \right) . $$
+
+        <p>
+            The matrix \(U(t)\) is an element of SU(2). It rotates the Bloch sphere by the angle \(W t\) about the axis
+            \((\Omega, 0, \Delta)\). A rotation by \(2\pi\) brings every point of the sphere back to its place, and the
+            matrix for it is \(-1\). That is the change of sign in the plot.
+        </p>
+
+        <p>
+            The same equations hold for any two levels. Rabi derived them in 1937 for a spin in a rotating magnetic
+            field [1].
+        </p>
+
+        <h2>Which pairs of states</h2>
+
+        <p>
+            Light couples to the electric dipole of the atom, and the matrix element is zero for most pairs of states.
+            It can be nonzero when
+        </p>
+
+        <ul>
+            <li>\(l\) changes by 1, and</li>
+            <li>\(m\) stays the same (light polarised along z) or changes by 1 (circular polarisation).</li>
+        </ul>
+
+        <p>
+            The plot uses states with \(l = m = n - 1\), called circular states. A circular state of hydrogen
+            near \(n = 50\) lives for a long time and has a large dipole. Brune and others used the states
+            \(n = 50\) and \(n = 51\) of rubidium to measure Rabi oscillations in a field of a few photons, and the
+            frequencies they found show that the number of photons is an integer [2].
+        </p>
+
+        <h2>Other settings to try</h2>
+
+        <ul>
+            <li><a href="../3d_visualizations/complex_volume_waves_shader_webgl.html?f=rabi-1s-np">1s and 2p with \(m = 0\)</a>. The charge oscillates along z.</li>
+            <li><a href="../3d_visualizations/complex_volume_waves_shader_webgl.html?f=rabi-1s-np&amp;m=1">1s and 2p with \(m = 1\)</a>. The charge moves in a circle.</li>
+            <li><a href="../3d_visualizations/complex_volume_waves_shader_webgl.html?f=rabi-circular-states&amp;n=5">Circular states with n = 5 and 6</a>. The ring is thinner compared with its size.</li>
+            <li><a href="../3d_visualizations/complex_volume_waves_shader_webgl.html?f=rabi-circular-states&amp;k=1">Detuning equal to the Rabi frequency</a>. At most half of the probability moves.</li>
+            <li><a href="../3d_visualizations/complex_volume_waves_shader_webgl.html?f=rabi-circular-states&amp;k=3">Detuning of three Rabi frequencies</a>. At most one tenth moves.</li>
+        </ul>
+
+        <p>
+            In these plots the light oscillates 7.5 times per Rabi cycle, so that both motions are visible. In most
+            experiments it oscillates thousands of times or more.
+        </p>
+
+        <h2>References</h2>
+
+        <ol>
+            <li>I. I. Rabi, Space Quantization in a Gyrating Magnetic Field, <a href="https://doi.org/10.1103/PhysRev.51.652">Phys. Rev. 51, 652 (1937)</a>.</li>
+            <li>M. Brune et al., Quantum Rabi Oscillation: A Direct Test of Field Quantization in a Cavity, <a href="https://doi.org/10.1103/PhysRevLett.76.1800">Phys. Rev. Lett. 76, 1800 (1996)</a>.</li>
+        </ol>
+
+    </body>
+</html>

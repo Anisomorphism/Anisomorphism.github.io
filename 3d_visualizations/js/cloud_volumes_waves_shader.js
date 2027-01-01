@@ -1,54 +1,29 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
-import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+import { createPanel, createFrameTimer, defaultResolution, fitToWindow } from './volume_ui.js';
 
 let renderer, scene, camera;
 let mesh;
-let delta = 0;
 
-const size = 128;
-let data = new Uint8Array( size * size * size );
+const frames = createFrameTimer();
 
-let i = 0;
-const scale = 0.05;
-const perlin = new ImprovedNoise();
-const vector = new THREE.Vector3();
-const wave_vec = vector.set(0, 0, 0);
-const freq = 5/20;
-
-for ( let z = 0; z < size; z ++ ) {
-
-    for ( let y = 0; y < size; y ++ ) {
-
-        for ( let x = 0; x < size; x ++ ) {
-
-            // const d = 1.0 - vector.set( x, y, z ).subScalar( size / 2 ).divideScalar( size ).length();
-            const d = Math.cos(freq*(Math.sqrt(x**2+y**2+z**2)));
-            data[ i ] = 64 * d + 64;
-            i ++;
-
-        }
-
-    }
-
-}
-
-let texture = new THREE.Data3DTexture( data, size, size, size );
-texture.format = THREE.RedFormat;
-texture.minFilter = THREE.LinearFilter;
-texture.magFilter = THREE.LinearFilter;
-texture.unpackAlignment = 1;
-texture.needsUpdate = true;
+const parameters = {
+    // threshold: 0.25,
+    threshold: 0.37,
+    opacity: 0.86,
+    range: 0.1,
+    steps: 100,
+    speed: 1,
+    resolution: defaultResolution()
+};
 
 init();
 
 function init() {
 
     renderer = new THREE.WebGLRenderer();
-    renderer.setPixelRatio( window.devicePixelRatio );
-    renderer.setSize( window.innerWidth, window.innerHeight );
+    renderer.setPixelRatio( parameters.resolution );
     renderer.setAnimationLoop( animate );
     document.body.appendChild( renderer.domElement );
 
@@ -85,12 +60,6 @@ function init() {
     );
     scene.add( sky );
 
-    // Texture
-
-
-
-
-
     // Material
 
     const vertexShader = /* glsl */`
@@ -116,7 +85,6 @@ function init() {
 
     const fragmentShader = /* glsl */`
         precision highp float;
-        precision highp sampler3D;
 
         uniform mat4 modelViewMatrix;
         uniform mat4 projectionMatrix;
@@ -127,7 +95,6 @@ function init() {
         out vec4 color;
 
         uniform vec3 base;
-        uniform sampler3D map;
 
         uniform float threshold;
         uniform float range;
@@ -163,8 +130,21 @@ function init() {
             return vec2( t0, t1 );
         }
 
+        // Wave field, evaluated per sample instead of read from a 3D texture.
+        // p is in [0, 1]^3; GRID keeps the same units as the old 128^3 volume.
+        const float GRID = 128.0;
+        const float FREQ = 0.25;
+        const float SPEED = 0.2; // phase advance per frame
+
         float sample1( vec3 p ) {
-            return texture( map, p ).r;
+            vec3 g = clamp( p * GRID - 0.5, 0.0, GRID - 1.0 );
+            float delta = SPEED * frame;
+
+            // Two sources: one at the corner of the box, one at the centre
+            float d = 0.5 * cos( FREQ * ( length( g ) + delta ) )
+                    + 0.5 * cos( FREQ * ( length( g - 0.5 * GRID ) + delta ) );
+
+            return ( 64.0 * d + 64.0 ) / 255.0; // same range the 8-bit texture had
         }
 
         float shading( vec3 coord ) {
@@ -194,7 +174,7 @@ function init() {
             // Nice little seed from
             // https://blog.demofox.org/2020/05/25/casual-shadertoy-path-tracing-1-basic-camera-diffuse-emissive/
             uint seed = uint( gl_FragCoord.x ) * uint( 1973 ) + uint( gl_FragCoord.y ) * uint( 9277 ) + uint( frame ) * uint( 26699 );
-            vec3 size = vec3( textureSize( map, 0 ) );
+            vec3 size = vec3( GRID );
             float randNum = randomFloat( seed ) * 2.0 - 1.0;
             p += rayDir * ( 1.0 / size );
 
@@ -208,11 +188,16 @@ function init() {
 
                 d = smoothstep( threshold - range, threshold + range, d ) * opacity;
 
-                float col = shading( p + 0.5 ) * 1.0 + ( ( p.x + p.y ) * 0.25 * 0.0 ) + 0.0 * 0.2;
+                // Shading costs two more field evaluations, so skip it in empty space
+                if ( d > 0.0 ) {
 
-                ac.rgb += ( 1.0 - ac.a ) * d * col;
+                    float col = shading( p + 0.5 );
 
-                ac.a += ( 1.0 - ac.a ) * d;
+                    ac.rgb += ( 1.0 - ac.a ) * d * col;
+
+                    ac.a += ( 1.0 - ac.a ) * d;
+
+                }
 
                 if ( ac.a >= 0.95 ) break;
 
@@ -233,7 +218,6 @@ function init() {
         glslVersion: THREE.GLSL3,
         uniforms: {
             base: { value: new THREE.Color( '#798aa0' ) },
-            map: { value: texture },
             cameraPos: { value: new THREE.Vector3() },
             // threshold: { value: 0.25 },
             threshold: { value: 0.37 },
@@ -253,14 +237,6 @@ function init() {
 
     //
 
-    const parameters = {
-        // threshold: 0.25,
-        threshold: 0.37,
-        opacity: 0.86,
-        range: 0.1,
-        steps: 100
-    };
-
     function update() {
 
         material.uniforms.threshold.value = parameters.threshold;
@@ -270,61 +246,24 @@ function init() {
 
     }
 
-    const gui = new GUI();
+    const gui = createPanel( 'Controls' );
     gui.add( parameters, 'threshold', 0, 1, 0.01 ).onChange( update );
     gui.add( parameters, 'opacity', 0, 1, 0.01 ).onChange( update );
     gui.add( parameters, 'range', 0, 1, 0.01 ).onChange( update );
-    gui.add( parameters, 'steps', 0, 200, 1 ).onChange( update );
+    gui.add( parameters, 'steps', 1, 200, 1 ).onChange( update );
+    gui.add( parameters, 'speed', 0, 3, 0.05 );
+    gui.add( parameters, 'resolution', 0.5, Math.max( 1, window.devicePixelRatio ), 0.05 )
+        .onChange( value => renderer.setPixelRatio( value ) );
 
-    window.addEventListener( 'resize', onWindowResize );
-
-}
-
-function onWindowResize() {
-
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-
-    renderer.setSize( window.innerWidth, window.innerHeight );
+    fitToWindow( renderer, camera, gui );
 
 }
 
 function animate() {
 
     mesh.material.uniforms.cameraPos.value.copy( camera.position );
-    mesh.rotation.y = - performance.now() / 7500;
-    
-
-    mesh.material.uniforms.frame.value ++;
-
-    delta +=0.2;
-    i = 0;
-
-    for ( let z = 0; z < size; z ++ ) {
-
-        for ( let y = 0; y < size; y ++ ) {
-    
-            for ( let x = 0; x < size; x ++ ) {
-    
-                // const d = 1.0 - vector.set( x, y, z ).subScalar( size / 2 ).divideScalar( size ).length();
-                const d = 0.5*Math.cos(freq*(Math.sqrt(x**2+y**2+z**2)+delta))+0.5*Math.cos(freq*(Math.sqrt((x-64)**2+(y-64)**2+(z-64)**2)+delta));
-                data[ i ] = 64 * d + 64;
-                i ++;
-    
-            }
-    
-        }
-    
-    }
-
-    texture = new THREE.Data3DTexture( data, size, size, size );
-    texture.format = THREE.RedFormat;
-    texture.minFilter = THREE.LinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    texture.unpackAlignment = 1;
-    texture.needsUpdate = true;
-
-    mesh.material.uniforms.map.value = texture;
+    //mesh.rotation.y = - performance.now() / 7500;
+    mesh.material.uniforms.frame.value += parameters.speed * frames(); // drives the whole animation in the shader
 
     renderer.render( scene, camera );
 

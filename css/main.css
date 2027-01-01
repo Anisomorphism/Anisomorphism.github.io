@@ -354,6 +354,310 @@ v {
 }
 
 /* ==========================================================================
+   Home page: a canvas behind everything (js/backgrounds.js) and panels for the text.
+   The panels are base03 from the palette above. Text on them has a contrast of 4.5 or more.
+   ========================================================================== */
+
+.home,
+.article {
+    --panel: #00222b;
+    --text: #b5c1c1;
+    --link: #4aa8e8;
+    --visited: #a3a7ee;
+    --accent: #f17e0c;
+}
+
+.home {
+    max-width: 52em;
+    padding-bottom: 4em;
+}
+
+.background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100lvh;
+    object-fit: cover;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.2s;
+}
+
+.background.ready {
+    opacity: 1;
+}
+
+.panel {
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 14px;
+    padding: 12px 18px;
+    border-radius: 6px;
+    background: rgb(0 34 43 / 0.9);
+}
+
+.home header h1 {
+    display: inline-block;
+    padding: 4px 0 4px 18px;
+    border-radius: 6px;
+    background: rgb(0 34 43 / 0.9);
+}
+
+.panel p.talk {
+    margin: 0;
+}
+
+.home p.talk,
+.article p.talk {
+    color: var(--accent);
+}
+
+.home ul.delta,
+.home ul.delta li {
+    color: var(--text);
+}
+
+.home summary.alpha,
+.home summary.gamma {
+    overflow-wrap: break-word;
+}
+
+.home a:link,
+.article a:link {
+    color: var(--link);
+}
+
+.home a:visited,
+.article a:visited {
+    color: var(--visited);
+}
+
+.home a:hover,
+.article a:hover,
+.home a:active,
+.article a:active {
+    color: #ebebe9;
+    text-decoration: underline;
+}
+
+#backgrounds li {
+    margin: 10px 0;
+    line-height: 1.4;
+}
+
+#backgrounds a[aria-current]::before {
+    content: "> ";
+}
+
+#background-bar {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px 2px 12px;
+    border-radius: 6px;
+    background: rgb(0 34 43 / 0.9);
+    color: var(--text);
+    font-size: 13px;
+}
+
+#background-bar[hidden] {
+    display: none;
+}
+
+#background-bar button,
+#background-bar a {
+    margin: 0;
+    padding: 6px 8px;
+    border: 0;
+    background: none;
+    color: var(--link);
+    font: inherit;
+    cursor: pointer;
+}
+
+#background-bar button:hover {
+    color: #ebebe9;
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   Pages that explain something: functions/rabi_oscillations.html is the example to copy
+   ========================================================================== */
+
+.article {
+    max-width: 46em;
+    margin: 0 auto;
+    padding: 24px 18px 80px;
+    background-color: var(--panel);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+/* The page colour follows the article, and its 5em margin would push the column off centre */
+html:has(> .article) {
+    margin-left: 0;
+    background-color: #00222b;
+}
+
+.article h1 {
+    color: #ebebe9;
+    font-size: 30px;
+    line-height: 1.25;
+    margin: 20px 0 8px;
+}
+
+.article h2 {
+    color: var(--accent);
+    font-size: 20px;
+    line-height: 1.3;
+    margin: 40px 0 8px;
+}
+
+.article li {
+    margin: 8px 0;
+}
+
+.article .katex {
+    color: #ebebe9;
+}
+
+.article .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 0;
+}
+
+/* A plot: a picture that links to the plotter. js/figure.js runs it in place instead. */
+
+.article figure {
+    margin: 28px 0;
+}
+
+.article figcaption {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.plot,
+iframe.plot {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0561a0;
+}
+
+.plot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.plot::after {
+    content: "Run";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 10px 22px;
+    border-radius: 6px;
+    background: rgb(0 34 43 / 0.9);
+    color: #ebebe9;
+    font-size: 18px;
+}
+
+.plot:hover::after {
+    background: #00222b;
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   Small screens
+   ========================================================================== */
+
+@media only screen and (max-width: 40em) {
+    html {
+        margin-left: 0;
+    }
+
+    /* The background shows in an open area under the name, with its controls below it */
+    .home {
+        display: flex;
+        flex-direction: column;
+        margin: 12px;
+        padding-bottom: 12px;
+    }
+
+    .home > * {
+        order: 2;
+    }
+
+    .home > header {
+        order: 0;
+        min-height: 42vh;
+        min-height: 42svh;
+    }
+
+    .home header h1 {
+        margin-top: 4px;
+    }
+
+    .panel {
+        width: auto;
+        padding: 10px 14px;
+    }
+
+    #background-bar {
+        order: 1;
+        position: static;
+        justify-content: flex-end;
+        margin-bottom: 14px;
+    }
+
+    #background-name {
+        flex: 1;
+    }
+
+    .home summary.alpha {
+        font-size: 19px;
+        letter-spacing: 2px;
+        line-height: 1.5;
+    }
+
+    .home ul {
+        padding-left: 14px;
+    }
+
+    .home li {
+        margin: 8px 0;
+        line-height: 1.5;
+    }
+
+    .home p.talk {
+        line-height: 1.7;
+        font-size: 16px;
+    }
+
+    .plot,
+    iframe.plot {
+        aspect-ratio: 4 / 5;
+    }
+}
+
+/* ==========================================================================
    Helper classes
    ========================================================================== */
 

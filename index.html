@@ -7,9 +7,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <link rel="stylesheet" href="css/main.css">
+        <script type="module" src="js/backgrounds.js"></script>
 
     </head>
-    <body>
+    <body class="home">
 
         <header>
 		<h1 class="alpha">
@@ -17,22 +18,16 @@
 		</h1>
         </header>
 
-	</div>
-
-	<footer>
+	<div class="panel">
 		<p class="talk">
 		Nick/Anisomorphism<br>
 			The Portal : <a href="https://theportal.wiki/wiki/Read">Landau + Mathematical Physics List</a><br>
 			Sheafification: <a href="https://sheafification.com/the-fast-track/">Sheafification List</a><br>
 			Youtube: <a href="https://www.youtube.com/@anisomorphism">Anisomorphism</a><br>
 		</p>
+	</div>
 
-		</div>
-
-		
-	</footer>
-
-	<div>
+	<div class="panel">
 		<section id="software">
 			<details open>
 				<summary class="alpha">Programming and Numerical Methods</summary>
@@ -44,6 +39,9 @@
 								<li>
 									Testing Page : <a href="3d_visualizations/scrap.html">Scrapbook</a><br>
 								</li>
+								<li>
+									Archimedean Solids : <a href="3d_visualizations/archimedean_solids.html">CSS Renderer</a>
+								</li>
 							</ul>
 						</details>
 					</li>
@@ -52,7 +50,10 @@
 							<summary class="gamma">Threejs/WebGL Volumetric Shaders</summary>
 							<ul style="list-style-type:none" class="delta">
 								<li>
-									Colliding Spherical Waves : <a href="3d_visualizations/cloud_volume_waves_shader.html">Scrapbook</a><br>
+									Colliding Spherical Waves : <a href="3d_visualizations/cloud_volume_waves_shader_webgl.html">WebGL Renderer</a><br>
+								</li>
+								<li>
+									Complex Function Plotter with Spherical Harmonic Orbitals : <a href="3d_visualizations/complex_volume_waves_shader_webgl.html">WebGL Renderer</a>
 								</li>
 							</ul>
 						</details>
@@ -63,6 +64,24 @@
 							<ul style="list-style-type:none" class="delta">
 								<li>
 									Computing <a href="https://sheafification.com/the-algebra-of-computing-i-gates-and-registers/">Logic Gates With Polynomials</a>
+								</li>
+							</ul>
+						</details>
+					</li>
+				</ul>
+			</details>
+		</section>
+
+		<section id="math">
+			<details open>
+				<summary class="alpha">Math Explanations</summary>
+				<ul style="list-style-type:none" class="delta">
+					<li>
+						<details open>
+							<summary class="gamma">Functions</summary>
+							<ul style="list-style-type:none" class="delta">
+								<li>
+									Two-Level Systems : <a href="functions/rabi_oscillations.html">Rabi Oscillations</a>
 								</li>
 							</ul>
 						</details>
@@ -90,11 +109,26 @@
 		</section>
 	</div>
 
-	<footer>
+	<!-- Filled in by js/backgrounds.js, and hidden without it -->
+	<div class="panel" id="backgrounds" hidden>
+		<details>
+			<summary class="alpha">Backgrounds</summary>
+			<ul style="list-style-type:none" class="delta" id="background-list"></ul>
+		</details>
+	</div>
+
+	<footer class="panel">
 		<p class="talk">
 			Riemann Surfaces Book
 		</p>
 	</footer>
-	
+
+	<div id="background-bar" hidden>
+		<span id="background-name"></span>
+		<button id="background-play" type="button">pause</button>
+		<button id="background-next" type="button">next</button>
+		<a href="#backgrounds">all</a>
+	</div>
+
     </body>
 </html>

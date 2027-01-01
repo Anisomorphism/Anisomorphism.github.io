@@ -1,0 +1,78 @@
+/* Layout of archimedean_solids.html. Colours and type come from ../../css/main.css, and the
+   viewer itself is styled by 3dviewV2.css. */
+
+.solids {
+    max-width: 1180px;
+}
+
+.solids .lede {
+    max-width: 62ch;
+    margin: 0 0 24px;
+}
+
+.solids .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin-bottom: 24px;
+    padding: 8px 16px;
+    border: 1px solid #1d4a55;
+    border-radius: 6px;
+}
+
+.solids .controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    cursor: pointer;
+}
+
+.solids .controls input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.solids .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 20px;
+}
+
+.solids .specimen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #1d4a55;
+    border-radius: 6px;
+    background: #002b36;
+}
+
+.solids .specimen .scene3d {
+    --s3d-size: min(260px, 70vw); /* also the height, so a percentage would collapse to nothing */
+    --s3d-focus-ring: #002b36;
+}
+
+.solids .specimen h2 {
+    margin: 12px 0 4px;
+    font-size: 17px;
+    text-align: center;
+}
+
+.solids .specimen .meta {
+    margin: 0;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* On a touch screen a swipe up or down scrolls the page, and a swipe sideways turns the solid.
+   Otherwise the solids, which fill the width of a phone, would block scrolling. */
+@media (pointer: coarse) {
+    .solids .scene3d {
+        touch-action: pan-y;
+    }
+}
