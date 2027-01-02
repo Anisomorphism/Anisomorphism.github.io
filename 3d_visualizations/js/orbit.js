@@ -77,7 +77,8 @@
     this.onActiveChange = options.onActiveChange || function () {};
     this.active = false;
 
-    this.rotation  = options.initial ? options.initial : V.identity();
+    this.initial   = options.initial ? options.initial : V.identity();
+    this.rotation  = this.initial;
     this.pointerId = null;
     this.lastX     = 0;
     this.lastY     = 0;
@@ -140,7 +141,7 @@
   };
 
   OrbitController.prototype.reset = function () {
-    this.setRotation(V.identity());
+    this.setRotation(this.initial);
   };
 
   /* ---------------------------------------------------------------- */

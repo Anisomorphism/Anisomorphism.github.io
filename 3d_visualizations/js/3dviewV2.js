@@ -56,6 +56,13 @@
 
   var DEFAULT_RADIUS = 120;   // px: circumradius of the rendered solid
 
+  // Turned a little to the side and tipped forward, so that a cube shows
+  // three faces instead of one. The Home key returns to this view.
+  var START_ROTATION = V.matmul(
+    V.rotationFromAxisAngle([-0.42, 0, 0]),
+    V.rotationFromAxisAngle([0, 0.55, 0])
+  );
+
   /* ================================================================ */
   /* Face shape                                                       */
   /* ================================================================ */
@@ -579,6 +586,7 @@
     };
 
     var controller = new global.OrbitController(container, {
+      initial: START_ROTATION,
       onChange: function (R) {
         if (scene.mesh) {
           scene.mesh.style.transform = V.cssRotation(R);
