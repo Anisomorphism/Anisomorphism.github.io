@@ -512,6 +512,7 @@ function init() {
 
             const controller = folder.add( { show: () => showPreset( entry ) }, 'show' );
             controller.domElement.classList.add( 'preset' );
+            controller.domElement.classList.toggle( 'sum', entry.sum === true );
             controller.$name.innerHTML = `<span>${ entry.name }</span><span class="math">${ entry.math }</span>`;
             presetControllers.set( entry, controller );
 

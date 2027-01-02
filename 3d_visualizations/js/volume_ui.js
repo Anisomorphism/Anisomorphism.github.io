@@ -21,6 +21,10 @@ const css = /* css */`
     .volume-ui .preset button { background: transparent; }
     .volume-ui .preset .name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; white-space: normal; }
     .volume-ui .preset .math { font-family: Georgia, 'Times New Roman', serif; opacity: 0.75; }
+    .volume-ui .preset.sum .name span:first-child::after {
+        content: 'sum'; margin-left: 7px; padding: 1px 5px; border-radius: 3px;
+        background: #24505c; color: #9fe0ec; font-size: 0.8em;
+    }
     .volume-ui .preset.selected button { background: var(--focus-color); border-color: var(--number-color); }
 
     .volume-ui .formula { padding: var(--spacing) var(--padding); }
