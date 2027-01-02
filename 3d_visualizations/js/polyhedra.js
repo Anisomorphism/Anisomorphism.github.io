@@ -220,6 +220,18 @@
 
           var normal = V.normalize(cr);
           var offset = V.dot(normal, vertices[i]);
+
+          // Nearly every triple spans a plane that cuts through the solid.
+          // Drop it at the first pair of vertices on opposite sides, which
+          // is far cheaper than building a key for it.
+          var above = false, below = false;
+          for (var q = 0; q < n && !(above && below); q++) {
+            var side = V.dot(normal, vertices[q]) - offset;
+            if (side > EPS) { above = true; }
+            else if (side < -EPS) { below = true; }
+          }
+          if (above && below) { continue; }
+
           var key    = planeKey(normal, offset);
 
           if (seen[key]) { continue; }
@@ -614,6 +626,15 @@
     return canonicalCycle(cycle);
   }
 
+  /** Dictionary order on lists of numbers. Comparing the joined strings
+   *  would put 10 before 3. */
+  function comesBefore(a, b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) { return a[i] < b[i]; }
+    }
+    return false;
+  }
+
   /** Smallest rotation of a cycle or its reverse, so orientation and
    *  starting face do not change the name. */
   function canonicalCycle(cycle) {
@@ -622,7 +643,7 @@
     [cycle, cycle.slice().reverse()].forEach(function (variant) {
       for (var offset = 0; offset < variant.length; offset++) {
         var rotated = variant.slice(offset).concat(variant.slice(0, offset));
-        if (best === null || rotated.join('.') < best.join('.')) {
+        if (best === null || comesBefore(rotated, best)) {
           best = rotated;
         }
       }

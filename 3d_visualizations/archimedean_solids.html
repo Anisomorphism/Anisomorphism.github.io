@@ -22,9 +22,10 @@
     <h1>Platonic and Archimedean solids</h1>
     <p class="lede">
         Each solid is given only by its vertices, written as algebraic
-        expressions in &phi; and &radic;2. Faces are derived from the vertex
-        list by supporting-plane enumeration, not entered by hand. Drag to
-        rotate, double-click to separate the faces.
+        expressions. Most of them need only &phi; and &radic;2, and the two
+        snub solids use roots of cubic equations. Faces are derived from the
+        vertex list by supporting-plane enumeration. Drag to rotate,
+        double-click to separate the faces.
     </p>
 
     <div class="controls">
@@ -39,6 +40,40 @@
         <!-- A scene is one div. `mesh-object` names an entry in
              json_data/solids_data.js; `mesh-radius` optionally overrides
              the rendered circumradius in pixels. -->
+
+        <!-- Platonic -->
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="tetrahedron"></div>
+            <h2>Tetrahedron</h2>
+            <p class="meta">4 triangles &middot; 3.3.3</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="cube"></div>
+            <h2>Cube</h2>
+            <p class="meta">6 squares &middot; 4.4.4</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="octahedron"></div>
+            <h2>Octahedron</h2>
+            <p class="meta">8 triangles &middot; 3.3.3.3</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="dodecahedron"></div>
+            <h2>Dodecahedron</h2>
+            <p class="meta">12 pentagons &middot; 5.5.5</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="icosahedron"></div>
+            <h2>Icosahedron</h2>
+            <p class="meta">20 triangles &middot; 3.3.3.3.3</p>
+        </div>
+
+        <!-- Archimedean -->
 
         <div class="specimen">
             <div class="scene3d" mesh-object="truncated-tetrahedron"></div>
@@ -83,9 +118,39 @@
         </div>
 
         <div class="specimen">
+            <div class="scene3d" mesh-object="snub-cube"></div>
+            <h2>Snub cube</h2>
+            <p class="meta">32 triangles, 6 squares &middot; 3.3.3.3.4</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="truncated-dodecahedron"></div>
+            <h2>Truncated dodecahedron</h2>
+            <p class="meta">20 triangles, 12 decagons &middot; 3.10.10</p>
+        </div>
+
+        <div class="specimen">
             <div class="scene3d" mesh-object="truncated-icosahedron"></div>
             <h2>Truncated icosahedron</h2>
             <p class="meta">12 pentagons, 20 hexagons &middot; 5.6.6</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="rhombicosidodecahedron"></div>
+            <h2>Rhombicosidodecahedron</h2>
+            <p class="meta">20 triangles, 30 squares, 12 pentagons &middot; 3.4.5.4</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="truncated-icosidodecahedron"></div>
+            <h2>Truncated icosidodecahedron</h2>
+            <p class="meta">30 squares, 20 hexagons, 12 decagons &middot; 4.6.10</p>
+        </div>
+
+        <div class="specimen">
+            <div class="scene3d" mesh-object="snub-dodecahedron"></div>
+            <h2>Snub dodecahedron</h2>
+            <p class="meta">80 triangles, 12 pentagons &middot; 3.3.3.3.5</p>
         </div>
 
     </div>
