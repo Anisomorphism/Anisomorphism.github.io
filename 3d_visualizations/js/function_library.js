@@ -230,6 +230,44 @@ const helpers = {
     icosahedralHarmonic: `
         // The l = 6 combination that is invariant under the icosahedral group
         float icosahedralHarmonic( vec3 p ) { return 0.6633249581 * Y( 6, 0, p ).x + 1.0583005244 * Y( 6, 5, p ).x; }`,
+    spherePacket: `
+        // A spot of angular width s on the sphere, centred on a, as a sum over l = 0 ... 12.
+        // wave = false: Schrodinger, frequency l ( l + 1 ). wave = true: waves, frequency l + 1/2.
+        vec2 spherePacket( vec3 a, float s, float t, bool wave, vec3 p ) {
+            float c = dot( normalize( a ), p / max( length( p ), 1e-6 ) ), p0 = 0.0, p1 = 1.0;
+            vec2 sum = vec2( 0.0 );
+            for ( int j = 0; j <= 12; j ++ ) {
+                float l = float( j ), e = l * ( l + 1.0 );
+                sum += ( 2.0 * l + 1.0 ) * exp( -0.5 * s * s * e ) * p1 * cis( -( wave ? l + 0.5 : e ) * t );
+                float p2 = ( ( 2.0 * l + 1.0 ) * c * p1 - l * p0 ) / ( l + 1.0 ); // the next Legendre polynomial
+                p0 = p1; p1 = p2;
+            }
+            return sum;
+        }`,
+    randomSky: `
+        // Every real harmonic from l = 2 to l = top with a random coefficient, and variance 1 / l ( l + 1 )
+        float randomSky( int top, vec3 p ) {
+            p /= max( length( p ), 1e-6 );
+            vec2 e = vec2( 0.2820947918, 0.0 );
+            float sum = 0.0;
+            for ( int m = 0; m <= top; m ++ ) {
+                if ( m > 0 ) e = -sqrt( float( 2 * m + 1 ) / float( 2 * m ) ) * cmul( e, p.xy );
+                float p0 = 0.0, p1 = 1.0;
+                for ( int l = m; l <= top; l ++ ) {
+                    if ( l > m ) {
+                        float a = sqrt( float( 4 * l * l - 1 ) / float( l * l - m * m ) );
+                        float b = l == m + 1 ? 0.0 : sqrt( float( ( l - 1 ) * ( l - 1 ) - m * m ) / float( 4 * ( l - 1 ) * ( l - 1 ) - 1 ) );
+                        float p2 = a * ( p.z * p1 - b * p0 );
+                        p0 = p1; p1 = p2;
+                    }
+                    if ( l < 2 ) continue;
+                    vec2 r = fract( sin( float( 17 * l + 131 * m ) * vec2( 12.9898, 78.233 ) ) * 437.585 );
+                    vec2 g = sqrt( -2.0 * log( r.x + 1e-4 ) ) * cis( 6.2831853 * r.y ); // two normal random numbers
+                    sum += ( m == 0 ? g.x * e.x : 1.4142135624 * dot( g, e ) ) * p1 / sqrt( float( l * ( l + 1 ) ) );
+                }
+            }
+            return sum;
+        }`,
     monopoleY: `
         // Wu-Yang monopole harmonic Y_{q,l,m}, in the gauge that is regular at the north pole
         vec2 monopoleY( int q, int l, int m, vec3 p ) {
@@ -351,6 +389,25 @@ const helpers = {
             return cmul( cexp( -0.5 * dot( d, d ) * cinv( q ) - 1.5 * clog( q ) ), cis( k * p.z - 0.5 * k * k * t ) );
         }`,
 
+    // --- Schrodinger: particle in a box, with walls at x, y, z = -1 and 1 ---
+
+    boxState: `
+        // Stationary state with n, l, m half-waves along x, y, z. Energy n^2 + l^2 + m^2.
+        float boxState( int n, int l, int m, vec3 p ) {
+            vec3 q = sin( 0.5 * PI * vec3( n, l, m ) * ( p + 1.0 ) );
+            return q.x * q.y * q.z;
+        }`,
+    boxPacket: `
+        // One dimension: a packet of width s released at rest at x = a, as a sum of 10 states
+        vec2 boxPacket( float a, float s, float t, float x ) {
+            vec2 sum = vec2( 0.0 );
+            for ( int j = 1; j <= 10; j ++ ) {
+                float n = float( j ), q = 0.5 * PI * n;
+                sum += exp( -0.5 * s * s * q * q ) * sin( q * ( a + 1.0 ) ) * sin( q * ( x + 1.0 ) ) * cis( -n * n * t );
+            }
+            return sum;
+        }`,
+
     // --- Paraxial beams: wavenumber 1, Rayleigh range zr ---
 
     laguerreGauss: `
@@ -469,6 +526,7 @@ export function glslFor( formula ) {
 // params     starting values: a number, or [ value, min, max, label ]
 // limits     ranges that depend on the other parameters
 // extent     half-width of the box, in the units of x, y, z (default 12)
+// sum        true marks a combination of several states in the list
 // autoLevel  false keeps raw magnitudes instead of scaling the peak to 1
 // ---------------------------------------------------------------------------
 
@@ -606,6 +664,30 @@ export const categories = [
                 note: 'The first non-constant harmonic left fixed by the symmetries of an icosahedron.',
                 formula: 'balloon(re(icosahedralHarmonic(R)), r, 12.0)',
                 extent: 11, autoLevel: false
+            },
+            {
+                name: 'Two harmonics beating', sum: true, math: '<i>Y<sub>a</sub><sup>m</sup></i> + <i>Y<sub>b</sub></i><sup>0</sup>',
+                note: 'A particle on a sphere in two states at once, with energies a(a + 1) and b(b + 1). For m = 0 the shape pulses, and otherwise it turns around the axis. If a = b the energies are equal and the shape stands still.',
+                formula: 'balloon(cmul(Y(n, m, R), cis(-float(n * (n + 1)) * 0.15 * time)) + cmul(Y(l, 0, R), cis(-float(l * (l + 1)) * 0.15 * time)), r, 12.0)',
+                params: { n: [ 3, 0, 8, 'a' ], l: [ 2, 0, 8, 'b' ], m: 2 }, limits: p => ( { m: [ - p.n, p.n ] } ), extent: 9, autoLevel: false
+            },
+            {
+                name: 'Packet on a sphere', sum: true, math: 'Σ (2<i>l</i> + 1) <i>c<sub>l</sub> P<sub>l</sub>e</i><sup>−<i>il</i>(<i>l</i>+1)<i>t</i></sup>',
+                note: 'A quantum particle released at rest at one point of a sphere. It spreads and interferes, gathers into a ring halfway around, and then returns exactly to the start, because every energy l(l + 1) is an even whole number.',
+                formula: 'spherePacket(vec3(-0.8, -0.5, 0.3), 0.3, 0.06 * time, false, R) * exp(-pow(r - 9.0, 2.0))',
+                threshold: 0.4, range: 0.25
+            },
+            {
+                name: 'Ripple on a sphere', sum: true, math: 'Σ (2<i>l</i> + 1) <i>c<sub>l</sub> P<sub>l</sub>e</i><sup>−<i>i</i>(<i>l</i>+½)<i>t</i></sup>',
+                note: 'The same spot as in the packet above, for a wave whose frequency is l + ½. The ring keeps its width, closes up on the opposite side and comes back.',
+                formula: 'spherePacket(vec3(-0.8, -0.5, 0.3), 0.3, 0.3 * time, true, R) * exp(-pow(r - 9.0, 2.0))',
+                threshold: 0.4, range: 0.25
+            },
+            {
+                name: 'Random sky', sum: true, math: 'Σ <i>a<sub>lm</sub> Y<sub>lm</sub></i>, 2 ≤ <i>l</i> ≤ <i>L</i>',
+                note: 'Every real harmonic up to L with a random coefficient, as in maps of the cosmic microwave background. Raising L adds finer detail. Hue shows the sign.',
+                formula: 're(randomSky(n, R)) * exp(-pow(r - 9.0, 2.0))',
+                params: { n: [ 8, 2, 14, 'L' ] }, threshold: 0.3, range: 0.2
             }
         ]
     },
@@ -675,20 +757,39 @@ export const categories = [
                 params: { n: [ 4, 1, 8 ], l: 2, m: 1 }, limits: nlm, extent: 2.2, threshold: 0.12, range: 0.1
             },
             {
-                name: '2p + 3d beating', math: '<i>ψ</i><sub>211</sub> + <i>ψ</i><sub>322</sub>',
+                name: '2p + 3d beating', sum: true, math: '<i>ψ</i><sub>211</sub> + <i>ψ</i><sub>322</sub>',
                 note: 'Two energies together: the charge circles at the frequency of their difference, 5/72 in atomic units.',
                 formula: 'cmul(hydrogen(2, 1, 1, R), cis(2.0 * time)) + cmul(hydrogen(3, 2, 2, R), cis(0.8888889 * time))',
                 extent: 20, threshold: 0.15, range: 0.12
             },
             {
-                name: 'Rabi: 1s ↔ np', math: '<i>c<sub>a</sub></i>(<i>t</i>) <i>ψ</i><sub>100</sub> + <i>c<sub>b</sub></i>(<i>t</i>) <i>ψ</i><sub><i>n</i>1<i>m</i></sub>',
+                name: 'sp³ hybrid', sum: true, math: '½(2<i>p<sub>x</sub></i> + 2<i>p<sub>y</sub></i> + 2<i>p<sub>z</sub></i> − 2<i>s</i>)',
+                note: 'Four states with the same energy add up to one large lobe along (1, 1, 1), as in a tetrahedral bond. The sign of 2s is negative because that state changes sign outside its node. R.yzx and R.zxy turn the 2p orbital onto the x and y axes.',
+                formula: 'cmul(0.5 * (hydrogen(2, 1, 0, R) + hydrogen(2, 1, 0, R.yzx) + hydrogen(2, 1, 0, R.zxy) - hydrogen(2, 0, 0, R)), cis(-time))',
+                extent: 11.5, threshold: 0.15, range: 0.12
+            },
+            {
+                name: 'Real orbital', sum: true, math: '(<i>ψ<sub>nlm</sub></i> + (−1)<i><sup>m</sup></i> <i>ψ</i><sub><i>nl</i>,−<i>m</i></sub>) / √2',
+                note: 'The orbitals of chemistry charts. n = 3, l = 2, m = 2 is the d orbital for x² − y². Equal and opposite m cancel the circulation, which leaves lobes with fixed signs.',
+                formula: 'cmul((hydrogen(n, l, m, R) + (m % 2 == 0 ? 1.0 : -1.0) * hydrogen(n, l, -m, R)) / sqrt(2.0), cis(-time))',
+                params: { n: [ 3, 2, 8 ], l: 2, m: 2 }, limits: p => ( { l: [ 1, p.n - 1 ], m: [ 1, Math.min( p.l, p.n - 1 ) ] } ),
+                extent: p => 0.9 * bohr( p.n ), threshold: 0.15, range: 0.12
+            },
+            {
+                name: 'Orbiting wave packet', sum: true, math: 'Σ <i>c<sub>n</sub></i> |<i>n</i>, <i>n</i>−1, <i>n</i>−1⟩, <i>n</i> = 7, 8, 9',
+                note: 'Three neighbouring circular states add up to an electron that travels around the nucleus. The levels are not evenly spaced, so the packet spreads around the orbit, and after about five orbits it gathers again.',
+                formula: '0.6 * cmul(hydrogen(7, 6, 6, R), cis(300.0 * time / 98.0)) + cmul(hydrogen(8, 7, 7, R), cis(300.0 * time / 128.0)) + 0.6 * cmul(hydrogen(9, 8, 8, R), cis(300.0 * time / 162.0))',
+                extent: 95, threshold: 0.55, range: 0.25
+            },
+            {
+                name: 'Rabi: 1s ↔ np', sum: true, math: '<i>c<sub>a</sub></i>(<i>t</i>) <i>ψ</i><sub>100</sub> + <i>c<sub>b</sub></i>(<i>t</i>) <i>ψ</i><sub><i>n</i>1<i>m</i></sub>',
                 note: 'A drive near resonance moves the atom back and forth between two levels, a rotation in SU(2). In between, the charge oscillates along z for m = 0 and circles for m = ±1. Detuning is in units of the Rabi frequency.',
                 formula: 'rabi(hydrogen(1, 0, 0, R), hydrogen(n, 1, m, R), 0.2, 0.2 * k, 1.5, time)',
                 params: { n: [ 2, 2, 4 ], m: [ 0, - 1, 1 ], k: [ 0, - 3, 3, 'detuning' ] },
                 extent: p => 0.7 * bohr( p.n ), threshold: 0.2, range: 0.12
             },
             {
-                name: 'Rabi: circular states', math: '|<i>n</i>, <i>n</i>−1, <i>n</i>−1⟩ ↔ |<i>n</i>+1, <i>n</i>, <i>n</i>⟩',
+                name: 'Rabi: circular states', sum: true, math: '|<i>n</i>, <i>n</i>−1, <i>n</i>−1⟩ ↔ |<i>n</i>+1, <i>n</i>, <i>n</i>⟩',
                 note: 'Neighbouring states of maximal angular momentum, driven by circularly polarised light. The ring fills, bunches into an orbiting packet, and refills one size larger. Rydberg versions of this pair are used in cavity QED.',
                 formula: 'rabi(hydrogen(n, n - 1, n - 1, R), hydrogen(n + 1, n, n, R), 0.2, 0.2 * k, 1.5, time)',
                 params: { n: [ 2, 1, 6 ], k: [ 0, - 3, 3, 'detuning' ] },
@@ -721,6 +822,24 @@ export const categories = [
                 params: { k: [ 2.5, 0, 4, 'radius' ] }, extent: 5, threshold: 0.2
             },
             {
+                name: 'Vortex from two states', sum: true, math: '<i>h</i><sub>1</sub>(<i>x</i>) <i>h</i><sub>0</sub>(<i>y</i>) + <i>i</i> <i>h</i><sub>0</sub>(<i>x</i>) <i>h</i><sub>1</sub>(<i>y</i>)',
+                note: 'Two Cartesian states with the same energy, a quarter cycle apart. Each has two lobes, and together they make a ring with angular momentum 1: the spherical state l = 1, m = 1.',
+                formula: 'cmul(vec2(hermite(1, x) * hermite(0, y), hermite(0, x) * hermite(1, y)) * hermite(0, z), cis(-2.5 * time))',
+                extent: 2.7, threshold: 0.25
+            },
+            {
+                name: 'Ground + first excited', sum: true, math: '(<i>h</i><sub>0</sub>(<i>z</i>) <i>e</i><sup>−<i>it</i>/2</sup> + <i>h</i><sub>1</sub>(<i>z</i>) <i>e</i><sup>−3<i>it</i>/2</sup>) / √2',
+                note: 'The simplest moving state. Each part keeps its shape, and their sum moves up and down at the classical frequency.',
+                formula: '(hermite(0, z) * cis(-0.5 * time) + hermite(1, z) * cis(-1.5 * time)) / sqrt(2.0) * hermite(0, x) * hermite(0, y)',
+                extent: 3.1, threshold: 0.2
+            },
+            {
+                name: 'Cat state', sum: true, math: '|<i>α</i>⟩ + |−<i>α</i>⟩',
+                note: 'Two coherent states on opposite sides of the well. They pass through each other twice per cycle, and where they overlap they interfere. The distance k sets the spacing of the fringes.',
+                formula: '(exp(-0.5 * pow(x - k * cos(time), 2.0)) * cis(-k * sin(time) * x) + exp(-0.5 * pow(x + k * cos(time), 2.0)) * cis(k * sin(time) * x)) * exp(-0.5 * (y * y + z * z))',
+                params: { k: [ 3.5, 0, 5, 'distance' ] }, extent: p => p.k + 1.6, threshold: 0.25
+            },
+            {
                 name: 'Uniform field', math: 'Ai(<i>z</i>) <i>J<sub>m</sub></i>(<i>kρ</i>) <i>e<sup>imφ</sup></i>',
                 note: '∇²ψ = (z − k²)ψ. A particle under a constant force: oscillating below, tunnelling above.',
                 formula: 'airyAi(z) * besselJ(abs(m), k * rho) * cis(float(m) * phi - time)',
@@ -731,6 +850,30 @@ export const categories = [
                 note: '∂ψ/∂t = ½i∇²ψ. It focuses, passes through the centre and spreads, then repeats.',
                 formula: 'freePacket(k, mod(time, 6.0) - 3.0, R)',
                 params: { k: 2 }, extent: 8, threshold: 0.15, range: 0.12
+            }
+        ]
+    },
+
+    {
+        name: 'Particle in a box',
+        presets: [
+            {
+                name: 'Box: two states', sum: true, math: '<i>ψ</i><sub>111</sub> + <i>ψ<sub>abc</sub></i>',
+                note: 'The walls are the sides of the plot, and the energy is a² + b² + c². Each state on its own keeps its shape. Together the density changes at the difference of the two energies.',
+                formula: 'boxState(1, 1, 1, R) * cis(-3.0 * 0.3 * time) + boxState(n, l, m, R) * cis(-float(n * n + l * l + m * m) * 0.3 * time)',
+                params: { n: [ 2, 1, 6, 'a' ], l: [ 2, 1, 6, 'b' ], m: [ 1, 1, 6, 'c' ] }, extent: 1, threshold: 0.35
+            },
+            {
+                name: 'Box: circling', sum: true, math: '<i>ψ</i><sub>111</sub> + (<i>ψ</i><sub>211</sub> + <i>iψ</i><sub>121</sub>) / √2',
+                note: 'The states 211 and 121 have the same energy. Added a quarter cycle apart they carry a circulating current, and with the ground state the density travels around the box.',
+                formula: 'boxState(1, 1, 1, R) * cis(-3.0 * 0.5 * time) + cmul(vec2(boxState(2, 1, 1, R), boxState(1, 2, 1, R)) / sqrt(2.0), cis(-6.0 * 0.5 * time))',
+                extent: 1, threshold: 0.45
+            },
+            {
+                name: 'Box: revival', sum: true, math: 'Σ <i>c<sub>n</sub> ψ<sub>n</sub> e</i><sup>−<i>in</i>²<i>t</i></sup>',
+                note: 'A packet released at rest near one corner spreads, fills the box with interference patterns, and gathers in the opposite corner. After the same time again it is back where it started. This is exact, because every energy is a whole number times the lowest one.',
+                formula: 'cmul(cmul(boxPacket(-0.4, 0.25, 0.1 * time, x), boxPacket(-0.4, 0.25, 0.1 * time, y)), boxPacket(-0.4, 0.25, 0.1 * time, z))',
+                extent: 1, threshold: 0.2, range: 0.15
             }
         ]
     },
@@ -749,6 +892,18 @@ export const categories = [
                 note: 'The same equation separated in x and y.',
                 formula: 'cmul(hermiteGauss(n, l, 5.0, R), cis(-time))',
                 params: { n: [ 2, 0, 6, 'a' ], l: [ 1, 0, 6, 'b' ] }, extent: 11, threshold: 0.2
+            },
+            {
+                name: 'Petal beam', sum: true, math: '<i>LG<sub>p</sub><sup>m</sup></i> + <i>LG<sub>p</sub></i><sup>−<i>m</i></sup>',
+                note: 'Two beams with opposite angular momentum interfere and make 2m petals.',
+                formula: 'cmul(laguerreGauss(n, m, 5.0, R) + laguerreGauss(n, -m, 5.0, R), cis(-time))',
+                params: { n: [ 0, 0, 4, 'p' ], m: [ 3, 1, 8 ] }, extent: 11, threshold: 0.25
+            },
+            {
+                name: 'Twisting beam', sum: true, math: '<i>LG</i><sub>0</sub><sup>0</sup> + <i>LG</i><sub>0</sub><sup><i>m</i></sup>',
+                note: 'The two parts pick up different phases on the way through the focus, so the pattern turns by half a revolution in total. It has m vortices, where the two parts cancel.',
+                formula: 'cmul(laguerreGauss(0, 0, 5.0, R) + laguerreGauss(0, m, 5.0, R), cis(-time))',
+                params: { m: [ 2, 1, 6 ] }, extent: 11, threshold: 0.25
             },
             {
                 name: 'Airy beam', math: 'Ai(<i>x</i> − <i>z</i>²/4) Ai(<i>y</i> − <i>z</i>²/4) <i>e<sup>iχ</sup></i>',
